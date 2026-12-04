@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知课 · SeekDB 课程知识库</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="wordmark">
+      <span class="mark" aria-hidden="true">知</span>
+      <span class="wordmark-text">知课<em>SeekDB 课程知识库</em></span>
+    </div>
+    <nav class="nav" aria-label="主导航">
+      <a href="#home" data-route="home" class="nav-link is-active">总览</a>
+      <a href="#materials" data-route="materials" class="nav-link">资料</a>
+      <a href="#courses" data-route="courses" class="nav-link">课程</a>
+      <a href="#ask" data-route="ask" class="nav-link">问答</a>
+    </nav>
+    <div class="topbar-right">
+      <div class="whoami" id="whoami-box">
+        <span class="whoami-name" id="whoami-name">未登录</span>
+        <span class="whoami-role" id="whoami-role"></span>
+      </div>
+      <button class="row-action" id="profile-btn" type="button" hidden>我的资料</button>
+      <button class="row-action" id="logout-btn" type="button" hidden>退出</button>
+    </div>
+  </div>
+</header>
+
+<main class="canvas" id="canvas">
+
+  <!-- ============ 登录 ============ -->
+  <section id="view-login" class="view login-view" data-view="login">
+    <div class="login-card">
+      <div class="wordmark login-mark">
+        <span class="mark" aria-hidden="true">知</span>
+        <span class="wordmark-text">知课<em>SeekDB 课程知识库</em></span>
+      </div>
+      <h1 class="page-title">登录</h1>
+      <p class="login-desc">面向师生的课程管理与学习知识库：选课、资料与权限内 RAG 问答。</p>
+      <div class="login-form">
+        <label class="q-label" for="login-user">用户名</label>
+        <input id="login-user" class="q-input" type="text" autocomplete="username" placeholder="例如 alice">
+        <label class="q-label" for="login-pass">密码</label>
+        <input id="login-pass" class="q-input" type="password" autocomplete="current-password" placeholder="pass123">
+        <div class="login-actions">
+          <button id="login-btn" class="primary-btn" type="button">登录</button>
+          <span class="up-feedback" id="login-feedback" role="status"></span>
+        </div>
+      </div>
+      <div class="login-foot">
+        <p class="login-demo-title">演示账号</p>
+        <p class="login-demo"><span class="mono-inline">zhangming / pass123</span>（教师）<br><span class="mono-inline">alice / pass123</span>（学生）· <span class="mono-inline">bob / pass123</span>（学生）</p>
+        <p class="login-note">登录后，检索范围由你的选课关系与资料所有权实时计算。其他学生的私人资料不会进入候选集。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 总览 ============ -->
+  <section id="view-home" class="view" data-view="home">
+    <div class="title-row">
+      <div class="title-block">
+        <h1 class="page-title">课程知识库</h1>
+        <p class="title-sub" id="home-sub"></p>
+      </div>
+    </div>
+
+    <div class="kpi-strip" id="kpi-strip" aria-label="统计概览"></div>
+
+    <section class="panel scope-panel" aria-labelledby="panel-scope-h">
+      <div class="panel-head">
+        <h2 class="panel-title" id="panel-scope-h">检索可见范围</h2>
+        <span class="panel-count" id="scope-chip"></span>
+      </div>
+      <div class="scope-bar" id="scope-bar" role="img" aria-label="检索可见范围比例"></div>
+      <div class="scope-legend" id="scope-legend"></div>
+      <p class="scope-note">检索时实时计算权限：已选课程的公共资料 ∪ 本人上传的个人资料。其他学生的私人资料不会进入候选集。</p>
+    </section>
+
+    <div class="grid-63">
+      <section class="panel" aria-labelledby="panel-course-h">
+        <div class="panel-head">
+          <h2 class="panel-title" id="panel-course-h">课程资料</h2>
+          <span class="panel-count" id="course-count-chip"></span>
+        </div>
+        <div class="rowlist" id="course-materials"></div>
+      </section>
+      <section class="panel" aria-labelledby="panel-personal-h">
+        <div class="panel-head">
+          <h2 class="panel-title" id="panel-personal-h">个人资料</h2>
+          <span class="panel-count" id="personal-count-chip"></span>
+        </div>
+        <div class="rowlist" id="personal-materials"></div>
+        <p class="personal-note">个人资料仅对你可见：检索以 <span class="mono-inline">owner_id = 你</span> 为过滤条件，其他学生的私人资料不会进入候选集。</p>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="panel-courses-h">
+      <div class="panel-head">
+        <h2 class="panel-title" id="panel-courses-h">我的课程</h2>
+      </div>
+      <div class="course-list" id="course-list"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="panel-stats-h">
+      <div class="panel-head">
+        <h2 class="panel-title" id="panel-stats-h">数据统计</h2>
+        <span class="panel-count">courses ⋈ enrollments ⋈ materials 聚合</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="stats-table">
+          <thead>
+            <tr>
+              <th class="col-title">课程</th>
+              <th class="col-scope">容量</th>
+              <th class="col-course num">已选人数</th>
+              <th class="col-owner num">课程资料</th>
+              <th class="col-chunks num">个人资料</th>
+            </tr>
+          </thead>
+          <tbody id="stats-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ 资料 ============ -->
+  <section id="view-materials" class="view" data-view="materials" hidden>
+    <div class="title-row">
+      <div class="title-block">
+        <h1 class="page-title">资料</h1>
+        <p class="title-sub" id="materials-sub"></p>
+      </div>
+      <div class="scope-tabs" role="tablist" aria-label="按范围筛选" id="scope-tabs">
+        <button class="scope-tab is-active" data-scope="all" role="tab" aria-selected="true">全部</button>
+        <button class="scope-tab" data-scope="course" role="tab" aria-selected="false">课程资料</button>
+        <button class="scope-tab" data-scope="personal" role="tab" aria-selected="false">个人资料</button>
+      </div>
+    </div>
+    <section class="panel">
+      <div class="table-wrap">
+        <table class="data-table" id="materials-table">
+          <thead>
+            <tr>
+              <th class="col-title">资料</th>
+              <th class="col-scope">范围</th>
+              <th class="col-course">课程</th>
+              <th class="col-owner">上传者</th>
+              <th class="col-chunks num">分块</th>
+              <th class="col-size num">大小</th>
+              <th class="col-act"></th>
+            </tr>
+          </thead>
+          <tbody id="materials-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel upload-panel" aria-labelledby="upload-h">
+      <div class="panel-head">
+        <h2 class="panel-title" id="upload-h">上传资料</h2>
+      </div>
+      <div class="upload-form">
+        <label class="q-label" for="up-title">标题</label>
+        <input id="up-title" class="q-input" type="text" placeholder="例如：我的复习笔记">
+        <label class="q-label" for="up-course">课程</label>
+        <select id="up-course" class="q-select"></select>
+        <label class="q-label" for="up-content">内容（文本）</label>
+        <textarea id="up-content" class="q-input up-textarea" rows="5" placeholder="粘贴资料正文"></textarea>
+        <div class="up-actions">
+          <button id="upload-btn" class="primary-btn" type="button">上传为个人资料</button>
+          <span class="up-feedback" id="up-feedback" role="status"></span>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ 课程 ============ -->
+  <section id="view-courses" class="view" data-view="courses" hidden>
+    <div class="title-row">
+      <div class="title-block">
+        <h1 class="page-title">课程</h1>
+        <p class="title-sub" id="courses-sub"></p>
+      </div>
+    </div>
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">全部课程</h2>
+      </div>
+      <div class="course-list" id="all-course-list"></div>
+    </section>
+
+    <section class="panel create-course-panel" id="create-course-panel" hidden aria-labelledby="create-course-h">
+      <div class="panel-head">
+        <h2 class="panel-title" id="create-course-h">新建课程</h2>
+      </div>
+      <div class="create-course-form">
+        <label class="q-label" for="cc-code">课程编号</label>
+        <input id="cc-code" class="q-input" type="text" placeholder="例如 CS203">
+        <label class="q-label" for="cc-title">课程名称</label>
+        <input id="cc-title" class="q-input" type="text" placeholder="例如 计算机网络">
+        <label class="q-label" for="cc-cap">容量</label>
+        <input id="cc-cap" class="q-input" type="number" min="1" value="30">
+        <label class="q-label" for="cc-desc">描述</label>
+        <input id="cc-desc" class="q-input" type="text" placeholder="一句话简介（可选）">
+        <div class="up-actions">
+          <button id="create-course-btn" class="primary-btn" type="button">创建课程</button>
+          <span class="up-feedback" id="cc-feedback" role="status"></span>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ 问答 ============ -->
+  <section id="view-ask" class="view" data-view="ask" hidden>
+    <div class="title-row">
+      <div class="title-block">
+        <h1 class="page-title">问答</h1>
+        <p class="title-sub" id="ask-sub"></p>
+      </div>
+    </div>
+
+    <section class="panel ask-composer" aria-labelledby="ask-composer-h">
+      <div class="panel-head">
+        <h2 class="panel-title" id="ask-composer-h">提问</h2>
+      </div>
+      <div class="q-select-row">
+        <label class="q-label" for="q-select">示例问题</label>
+        <select id="q-select" class="q-select"></select>
+      </div>
+      <div class="q-input-row">
+        <label class="q-label" for="q-input">或输入问题</label>
+        <div class="q-input-joined">
+          <input id="q-input" class="q-input" type="text" placeholder="例如：BCNF 与 3NF 的区别是什么？">
+          <button id="ask-btn" class="primary-btn" type="button">提问</button>
+        </div>
+      </div>
+      <p class="q-perm" id="q-perm"></p>
+    </section>
+
+    <section class="panel answer-panel" aria-labelledby="answer-h" id="answer-panel" hidden>
+      <div class="panel-head">
+        <h2 class="panel-title" id="answer-h">回答</h2>
+        <span class="panel-count" id="answer-hit-count"></span>
+      </div>
+      <div class="answer-text" id="answer-text"></div>
+    </section>
+
+    <section class="panel cite-panel" aria-labelledby="cites-h" id="cite-panel" hidden>
+      <div class="panel-head">
+        <h2 class="panel-title" id="cites-h">引用来源</h2>
+        <span class="panel-count" id="cites-count"></span>
+      </div>
+      <ol class="cites" id="cites-list"></ol>
+    </section>
+  </section>
+
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+
+<!-- 删除确认对话框 -->
+<div class="dialog-backdrop" id="confirm-dialog" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <h2 class="dialog-title" id="confirm-title">删除这份个人资料？</h2>
+    <p class="dialog-desc" id="confirm-desc">删除后其向量分块也会一并移除，且无法撤销。</p>
+    <div class="dialog-actions">
+      <button class="row-action" id="confirm-cancel" type="button">取消</button>
+      <button class="primary-btn danger" id="confirm-ok" type="button">删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑课程对话框 -->
+<div class="dialog-backdrop" id="course-edit-dialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ec-h">
+    <h2 class="dialog-title" id="ec-h">编辑课程</h2>
+    <label class="q-label" for="ec-code">课程编号（不可修改）</label>
+    <input id="ec-code" class="q-input" type="text" disabled>
+    <label class="q-label" for="ec-title">课程名称</label>
+    <input id="ec-title" class="q-input" type="text">
+    <label class="q-label" for="ec-cap">容量</label>
+    <input id="ec-cap" class="q-input" type="number" min="1">
+    <label class="q-label" for="ec-desc">描述</label>
+    <input id="ec-desc" class="q-input" type="text">
+    <div class="dialog-actions" style="margin-top:16px">
+      <button class="row-action" id="ec-cancel" type="button">取消</button>
+      <button class="primary-btn" id="ec-save" type="button">保存</button>
+    </div>
+    <span class="up-feedback" id="ec-feedback" role="status"></span>
+  </div>
+</div>
+
+<!-- 编辑资料对话框 -->
+<div class="dialog-backdrop" id="material-edit-dialog" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="em-h">
+    <h2 class="dialog-title" id="em-h">编辑资料</h2>
+    <label class="q-label" for="em-title">标题</label>
+    <input id="em-title" class="q-input" type="text">
+    <label class="q-label" for="em-content">正文（修改后将重新分块并重建向量索引）</label>
+    <textarea id="em-content" class="q-input up-textarea" rows="8"></textarea>
+    <div class="dialog-actions" style="margin-top:16px">
+      <button class="row-action" id="em-cancel" type="button">取消</button>
+      <button class="primary-btn" id="em-save" type="button">保存</button>
+    </div>
+    <span class="up-feedback" id="em-feedback" role="status"></span>
+  </div>
+</div>
+
+<!-- 个人资料对话框 -->
+<div class="dialog-backdrop" id="profile-dialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pf-h">
+    <h2 class="dialog-title" id="pf-h">个人资料</h2>
+    <p class="dialog-desc" id="pf-account"></p>
+    <label class="q-label" for="pf-name">显示名称</label>
+    <input id="pf-name" class="q-input" type="text">
+    <label class="q-label" for="pf-current">当前密码（用于确认修改）</label>
+    <input id="pf-current" class="q-input" type="password" autocomplete="current-password" placeholder="pass123">
+    <label class="q-label" for="pf-new">新密码（留空则不修改）</label>
+    <input id="pf-new" class="q-input" type="password" autocomplete="new-password">
+    <div class="dialog-actions" style="margin-top:16px">
+      <button class="row-action" id="pf-cancel" type="button">取消</button>
+      <button class="primary-btn" id="pf-save" type="button">保存</button>
+    </div>
+    <span class="up-feedback" id="pf-feedback" role="status"></span>
+  </div>
+</div>
+</body>
+</html>
